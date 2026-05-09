@@ -28,6 +28,10 @@ class BaseDriver(ABC):
         """讀取指定裝置的單一點位值。"""
         ...
 
+    def write_device(self, device: str, address: int, value: int | float) -> None:
+        """Write a value to a PLC device when the driver supports it."""
+        raise NotImplementedError("This PLC driver does not support device writes")
+
     @abstractmethod
     def disconnect(self) -> None:
         """關閉連線並釋放資源。"""

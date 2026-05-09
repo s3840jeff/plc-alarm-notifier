@@ -39,29 +39,36 @@ LOCK = threading.Lock()
 
 # ── SLMP TCP 伺服器 ────────────────────────────────────────────
 
-def build_slmp_response(value: int) -> bytes:
-    """建立 SLMP 3E Frame 回應（Batch Read 1 Word）。"""
+def build_slmp_response(value: int | None = None) -> bytes:
+    """建立 SLMP 3E Frame 回應（Batch Read / Batch Write）。"""
+    data_length = 2 if value is None else 4
     header = struct.pack(
         '<HBBHBH',
-        0xD000,  # 副標題（回應）
+        0x00D0,  # 副標題（回應）: bytes D0 00
         0x00,    # Network No.
         0xFF,    # PC No.
         0x03FF,  # I/O No.
         0x00,    # Station No.
-        4,       # Data Length: end_code(2) + value(2)
+        data_length,
     )
     end_code = struct.pack('<H', 0x0000)   # 正常
-    value_bytes = struct.pack('<H', value)
+    value_bytes = b'' if value is None else struct.pack('<H', value)
     return header + end_code + value_bytes
 
 
-def parse_slmp_request(data: bytes) -> tuple[int, int] | None:
-    """從 SLMP 3E Frame 解析裝置代碼與位址。回傳 (dev_code, address) 或 None。"""
+def parse_slmp_request(data: bytes) -> tuple[int, int, int, int | None] | None:
+    """從 SLMP 3E Frame 解析命令、裝置代碼、位址與寫入值。"""
     if len(data) < 21:
         return None
+    command = struct.unpack_from('<H', data, 11)[0]
     address = data[15] | (data[16] << 8) | (data[17] << 16)
     dev_code = data[18]
-    return dev_code, address
+    value = None
+    if command == 0x1401:
+        if len(data) < 23:
+            return None
+        value = struct.unpack_from('<H', data, 21)[0]
+    return command, dev_code, address, value
 
 
 def handle_client(conn: socket.socket, addr: tuple):
@@ -75,12 +82,23 @@ def handle_client(conn: socket.socket, addr: tuple):
             if parsed is None:
                 print(f"[SLMP] 無法解析請求（長度 {len(data)}）")
                 break
-            dev_code, address = parsed
+            command, dev_code, address, write_value = parsed
             dev_name = CODE_DEVICE.get(dev_code, f"0x{dev_code:02X}")
-            with LOCK:
-                value = REGISTERS.get(dev_code, {}).get(address, 0)
-            print(f"[SLMP] 讀取 {dev_name}{address} = {value}")
-            conn.sendall(build_slmp_response(value))
+            if command == 0x0401:
+                with LOCK:
+                    value = REGISTERS.get(dev_code, {}).get(address, 0)
+                print(f"[SLMP] 讀取 {dev_name}{address} = {value}")
+                conn.sendall(build_slmp_response(value))
+            elif command == 0x1401:
+                with LOCK:
+                    if dev_code not in REGISTERS:
+                        REGISTERS[dev_code] = {}
+                    REGISTERS[dev_code][address] = write_value or 0
+                print(f"[SLMP] 寫入 {dev_name}{address} = {write_value}")
+                conn.sendall(build_slmp_response())
+            else:
+                print(f"[SLMP] 不支援的命令：0x{command:04X}")
+                break
     except (ConnectionResetError, BrokenPipeError):
         pass
     finally:

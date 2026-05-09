@@ -46,9 +46,11 @@ class AlarmEngine:
 
         if is_triggered and not self._active[alarm_id]:
             self._active[alarm_id] = True
+            self._write_handshake_ack(cfg, AlarmState.TRIGGERED)
             self._fire_event(cfg, value, AlarmState.TRIGGERED)
         elif is_recovered and self._active[alarm_id]:
             self._active[alarm_id] = False
+            self._write_handshake_ack(cfg, AlarmState.RECOVERED)
             self._fire_event(cfg, value, AlarmState.RECOVERED)
 
     def _check(self, value, condition: dict) -> bool:
@@ -74,3 +76,27 @@ class AlarmEngine:
                 asyncio.create_task(cb(event))
             else:
                 cb(event)
+
+    def _write_handshake_ack(self, cfg: dict, state: AlarmState) -> None:
+        handshake = cfg.get('handshake', {})
+        if not handshake.get('enabled', False):
+            return
+
+        ack_device = handshake['ack_device']
+        ack_address = handshake['ack_address']
+        ack_value = (
+            handshake.get('trigger_ack_value', 1)
+            if state == AlarmState.TRIGGERED
+            else handshake.get('recover_ack_value', 0)
+        )
+
+        try:
+            self._driver.write_device(ack_device, ack_address, ack_value)
+            logger.info(
+                f"Handshake ACK [{state}] {cfg['id']} | "
+                f"{ack_device}{ack_address} = {ack_value}"
+            )
+        except NotImplementedError:
+            logger.warning(f"PLC driver does not support handshake ACK writes: {cfg['id']}")
+        except Exception as e:
+            logger.warning(f"Handshake ACK write failed for {cfg['id']}: {e}")
