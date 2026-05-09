@@ -1,0 +1,19 @@
+discord:
+  enabled: true
+  webhook_url: "https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN"
+  mention_role_id: ""
+  mention_on_recover: false
+
+line:
+  enabled: false
+  channel_access_token: "YOUR_CHANNEL_ACCESS_TOKEN"
+  to: "C1234567890abcdef"
+
+sms:
+  enabled: false
+  provider: "twilio"
+  account_sid: "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  auth_token: "your_auth_token"
+  from_number: "+886xxxxxxxxx"
+  to_numbers:
+    - "+886912345678"

@@ -1,0 +1,32 @@
+site:
+  name: "站點名稱"
+  id: "SITE-001"
+  timezone: "Asia/Taipei"
+
+plc:
+  driver: "fx5u_slmp"       # fx5u_slmp / modbus_tcp / modbus_rtu
+  host: "192.168.1.10"
+  port: 5000
+  poll_interval: 3
+  timeout: 5
+  retry_count: 3
+  retry_delay: 5
+
+web:
+  host: "0.0.0.0"   # 監聽介面（0.0.0.0 = 全部）
+  port: 8000         # HTTP 埠號
+
+alarms:
+  - id: "ALM-001"
+    description: "警報說明"
+    device: "D"
+    address: 100
+    trigger_condition:
+      operator: "eq"         # eq / ne / gt / lt / gte / lte
+      value: 2
+    recover_condition:
+      operator: "eq"
+      value: 1
+    severity: "critical"     # critical / warning / info
+    notifiers:
+      - "discord"

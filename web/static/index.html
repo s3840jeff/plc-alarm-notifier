@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLC 警報監控儀表板</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">⚙️</span>
+      <div>
+        <h1 id="site-name">PLC 警報監控儀表板</h1>
+        <span class="subtitle">即時警報通知系統</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-pill" id="ws-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">連線中…</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="stat-bar">
+    <div class="stat-card">
+      <div class="stat-label">系統運行時間</div>
+      <div class="stat-value" id="uptime">--:--:--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">作用中警報</div>
+      <div class="stat-value accent-red" id="active-count">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">歷史記錄筆數</div>
+      <div class="stat-value" id="history-count">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">WS 連線數</div>
+      <div class="stat-value" id="client-count">--</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>🚨 作用中警報</h2>
+      </div>
+      <div id="active-list">
+        <div class="empty-msg">目前無作用中警報</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>📋 事件歷史</h2>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>狀態</th>
+              <th>警報 ID</th>
+              <th>說明</th>
+              <th>點位 / 值</th>
+              <th>時間</th>
+            </tr>
+          </thead>
+          <tbody id="history-list">
+            <tr><td colspan="5" class="empty-msg">尚無歷史記錄</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

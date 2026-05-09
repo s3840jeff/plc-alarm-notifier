@@ -1,0 +1,20 @@
+{
+  "python.defaultInterpreterPath": "./venv/Scripts/python",
+  "editor.formatOnSave": true,
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "flake8.args": ["--max-line-length=100"],
+  "yaml.schemas": {
+    "./schemas/site_config_schema.json": "config/site_config.yaml"
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    ".pytest_cache": true,
+    "logs": true
+  }
+}

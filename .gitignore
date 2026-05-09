@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+logs/
+.env
+
+# 含機密的設定檔（僅保留 example 版本）
+config/notifiers.yaml
+config/site_config.yaml
+
+# Local/private configuration. Keep only *.example.yaml in Git.
+config/notifiers.yaml
+.claude/settings.local.json
+.claude/

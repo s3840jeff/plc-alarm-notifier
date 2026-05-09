@@ -1,0 +1,24 @@
+[Unit]
+Description=PLC Alarm Notification System
+Documentation=https://github.com/yourorg/plc-alarm-notifier
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/plc-alarm-notifier
+ExecStart=/home/pi/plc-alarm-notifier/venv/bin/python main.py
+
+Restart=always
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=plc-alarm
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.pylance",
+    "ms-python.black-formatter",
+    "ms-python.flake8",
+    "redhat.vscode-yaml",
+    "ms-vscode-remote.remote-ssh",
+    "eamodio.gitlens",
+    "ms-python.isort",
+    "njpwerner.autodocstring"
+  ]
+}
