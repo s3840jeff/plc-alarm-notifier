@@ -1,0 +1,4 @@
+enabled,id,description,device,address,trigger_operator,trigger_value,recover_operator,recover_value,severity,notifiers,handshake_enabled,ack_device,ack_address,trigger_ack_value,recover_ack_value,notes
+TRUE,ALM-001,停車設備主警報,D,100,eq,2,eq,1,critical,"discord,line",TRUE,D,101,1,0,"範例：D100=2 觸發，D100=1 解除，D101 回寫 ACK"
+TRUE,ALM-002,門區異常,M,10,eq,1,eq,0,warning,discord,FALSE,,,,,"範例：M10=1 觸發，M10=0 解除"
+TRUE,ALM-003,請改成新的警報說明,D,120,eq,2,eq,1,critical,"discord,line",FALSE,,,,,"新增警報時，可複製這列往下改"

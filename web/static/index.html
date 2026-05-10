@@ -9,16 +9,20 @@
 <body>
   <header class="header">
     <div class="header-left">
-      <span class="logo">⚙️</span>
+      <span class="logo">PLC</span>
       <div>
         <h1 id="site-name">PLC 警報監控儀表板</h1>
         <span class="subtitle">即時警報通知系統</span>
       </div>
     </div>
     <div class="header-right">
+      <nav class="nav-tabs" aria-label="主功能">
+        <button class="nav-tab active" id="dashboard-tab" type="button">即時警報</button>
+        <button class="nav-tab" id="error-codes-tab" type="button">異常代碼</button>
+      </nav>
       <div class="status-pill" id="ws-status">
         <span class="status-dot" id="status-dot"></span>
-        <span id="status-text">連線中…</span>
+        <span id="status-text">尚未連線</span>
       </div>
     </div>
   </header>
@@ -33,19 +37,19 @@
       <div class="stat-value accent-red" id="active-count">0</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">歷史記錄筆數</div>
+      <div class="stat-label">歷史記錄</div>
       <div class="stat-value" id="history-count">0</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">WS 連線數</div>
+      <div class="stat-label">WebSocket 連線</div>
       <div class="stat-value" id="client-count">--</div>
     </div>
   </div>
 
-  <main class="main">
+  <main class="main dashboard-view" id="dashboard-view">
     <section class="panel">
       <div class="panel-header">
-        <h2>🚨 作用中警報</h2>
+        <h2>作用中警報</h2>
       </div>
       <div id="active-list">
         <div class="empty-msg">目前無作用中警報</div>
@@ -54,7 +58,7 @@
 
     <section class="panel">
       <div class="panel-header">
-        <h2>📋 事件歷史</h2>
+        <h2>歷史記錄</h2>
       </div>
       <div class="table-wrapper">
         <table>
@@ -71,6 +75,37 @@
             <tr><td colspan="5" class="empty-msg">尚無歷史記錄</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+  </main>
+
+  <main class="main error-code-view hidden" id="error-code-view">
+    <section class="panel full-panel">
+      <div class="panel-header split-header">
+        <h2>異常代碼定義</h2>
+        <div class="toolbar">
+          <button class="btn" id="reload-error-codes" type="button">重新載入</button>
+          <button class="btn" id="add-error-code" type="button">新增</button>
+          <button class="btn primary" id="save-error-codes" type="button">儲存</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="editor-table">
+          <thead>
+            <tr>
+              <th class="code-col">異常碼</th>
+              <th>異常訊息</th>
+              <th>備註說明</th>
+              <th class="action-col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="error-code-list">
+            <tr><td colspan="4" class="empty-msg">載入中</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="editor-footer">
+        <span id="error-code-status">異常碼資料來源：config/error_codes.csv</span>
       </div>
     </section>
   </main>

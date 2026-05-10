@@ -1,8 +1,11 @@
+import csv
 import os
 from collections import deque
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -10,11 +13,20 @@ from core.event import AlarmEvent, AlarmState
 from utils.logger import logger
 
 _STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_ERROR_CODES_PATH = _PROJECT_ROOT / "config" / "error_codes.csv"
+_ERROR_CODE_FIELDS = ["code", "message", "note"]
 
 dashboard = FastAPI(title="PLC Alarm Dashboard")
 dashboard.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
 MAX_HISTORY = 100
+
+
+class ErrorCodePayload(BaseModel):
+    code: str
+    message: str = ""
+    note: str = ""
 
 
 class _ConnectionManager:
@@ -50,6 +62,64 @@ _manager = _ConnectionManager()
 _history: deque[dict] = deque(maxlen=MAX_HISTORY)
 _active: dict[str, dict] = {}
 _start_time = datetime.now(timezone.utc)
+
+
+def _normalize_error_code(code: str) -> str:
+    code = str(code).strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="異常代碼不可空白")
+    if not code.isdigit():
+        raise HTTPException(status_code=400, detail="異常代碼只能使用數字")
+    return code.zfill(3)
+
+
+def _ensure_error_codes_file() -> None:
+    if _ERROR_CODES_PATH.exists():
+        return
+    _ERROR_CODES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    rows = [{"code": f"{i:03d}", "message": "", "note": ""} for i in range(1, 31)]
+    _write_error_codes(rows)
+
+
+def _read_error_codes() -> list[dict]:
+    _ensure_error_codes_file()
+    with _ERROR_CODES_PATH.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        rows = []
+        for row in reader:
+            code = (row.get("code") or "").strip()
+            if not code:
+                continue
+            rows.append({
+                "code": _normalize_error_code(code),
+                "message": (row.get("message") or "").strip(),
+                "note": (row.get("note") or "").strip(),
+            })
+    return sorted(rows, key=lambda item: item["code"])
+
+
+def _write_error_codes(rows: list[dict]) -> None:
+    _ERROR_CODES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with _ERROR_CODES_PATH.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=_ERROR_CODE_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _dedupe_error_codes(rows: list[dict]) -> list[dict]:
+    normalized = []
+    seen = set()
+    for row in rows:
+        code = _normalize_error_code(row.get("code", ""))
+        if code in seen:
+            raise HTTPException(status_code=400, detail=f"異常代碼重複：{code}")
+        seen.add(code)
+        normalized.append({
+            "code": code,
+            "message": str(row.get("message", "")).strip(),
+            "note": str(row.get("note", "")).strip(),
+        })
+    return sorted(normalized, key=lambda item: item["code"])
 
 
 def _to_dict(event: AlarmEvent) -> dict:
@@ -103,6 +173,60 @@ async def api_active():
 @dashboard.get("/api/alarms/history")
 async def api_history(limit: int = 50):
     return list(_history)[:limit]
+
+
+@dashboard.get("/api/error-codes")
+async def api_error_codes():
+    return _read_error_codes()
+
+
+@dashboard.put("/api/error-codes")
+async def api_save_error_codes(rows: list[ErrorCodePayload]):
+    data = _dedupe_error_codes([row.model_dump() for row in rows])
+    _write_error_codes(data)
+    return data
+
+
+@dashboard.post("/api/error-codes")
+async def api_add_error_code(payload: ErrorCodePayload):
+    rows = _read_error_codes()
+    new_row = {
+        "code": _normalize_error_code(payload.code),
+        "message": payload.message.strip(),
+        "note": payload.note.strip(),
+    }
+    if any(row["code"] == new_row["code"] for row in rows):
+        raise HTTPException(status_code=409, detail=f"異常代碼已存在：{new_row['code']}")
+    rows.append(new_row)
+    rows = _dedupe_error_codes(rows)
+    _write_error_codes(rows)
+    return new_row
+
+
+@dashboard.put("/api/error-codes/{code}")
+async def api_update_error_code(code: str, payload: ErrorCodePayload):
+    target = _normalize_error_code(code)
+    rows = _read_error_codes()
+    for row in rows:
+        if row["code"] == target:
+            row["code"] = _normalize_error_code(payload.code)
+            row["message"] = payload.message.strip()
+            row["note"] = payload.note.strip()
+            rows = _dedupe_error_codes(rows)
+            _write_error_codes(rows)
+            return row
+    raise HTTPException(status_code=404, detail=f"找不到異常代碼：{target}")
+
+
+@dashboard.delete("/api/error-codes/{code}")
+async def api_delete_error_code(code: str):
+    target = _normalize_error_code(code)
+    rows = _read_error_codes()
+    next_rows = [row for row in rows if row["code"] != target]
+    if len(next_rows) == len(rows):
+        raise HTTPException(status_code=404, detail=f"找不到異常代碼：{target}")
+    _write_error_codes(next_rows)
+    return {"deleted": target}
 
 
 @dashboard.websocket("/ws/alarms")

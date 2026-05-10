@@ -26,3 +26,14 @@ def site_config():
 def engine(alarm_configs, site_config):
     driver = MagicMock()
     return AlarmEngine(driver, alarm_configs, site_config)
+
+
+@pytest.fixture
+def error_code_csv(tmp_path):
+    path = tmp_path / "error_codes.csv"
+    path.write_text(
+        "code,message,note\n"
+        "025,捲門開啟逾時,逾時時間15秒\n",
+        encoding="utf-8",
+    )
+    return path
